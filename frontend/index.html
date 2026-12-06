@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GateShield AI — Campus ID Card Forensics & Verification</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-badge">GS</div>
+      <div>
+        <h1>GateShield AI</h1>
+        <p>Multi-Layer Fake ID Card Detector &amp; Gate Verification Console</p>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <select id="mode-select" class="mode-select" title="Verification mode">
+        <option value="auto">Mode: Auto (Campus or Any-ID)</option>
+        <option value="universal">Mode: Universal Any-ID</option>
+      </select>
+      <label class="btn btn-primary" for="file-input">
+        <span>Upload ID Photo</span>
+      </label>
+      <input id="file-input" type="file" accept="image/*" hidden />
+      <button id="enroll-btn" class="btn btn-secondary" type="button">Enroll Reference ID</button>
+      <button id="webcam-btn" class="btn btn-secondary" type="button">Webcam Scan</button>
+      <button id="batch-btn" class="btn btn-accent" type="button">Morning Gate Batch</button>
+      <button id="registry-btn" class="btn btn-ghost" type="button">Campus Registry</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Dropzone & Sample Presets -->
+    <section class="card-panel intake-panel">
+      <div id="dropzone" class="dropzone">
+        <div class="dropzone-text">
+          <strong>Drag &amp; drop any ID card photo or scan here</strong>
+          <span>Supports JPG, PNG, WEBP — handles angled desk scans, glare checks, ELA pixel forensics, OCR &amp; QR cross-verification</span>
+        </div>
+        <div id="loading-pill" class="loading-pill hidden">
+          <span class="spinner"></span>
+          <span id="loading-text">Running 5-layer verification...</span>
+        </div>
+      </div>
+
+      <div class="presets-header">
+        <h2>Quick Demo Presets (Click to Verify)</h2>
+        <span class="muted">7 realistic campus gate scenarios</span>
+      </div>
+      <div id="presets-grid" class="presets-grid"></div>
+    </section>
+
+    <!-- Verdict & Main Forensics Workspace -->
+    <section id="workspace" class="workspace hidden">
+      <div id="verdict-banner" class="verdict-banner">
+        <div class="verdict-left">
+          <span id="verdict-badge" class="verdict-badge">GENUINE</span>
+          <div>
+            <div class="verdict-meta">
+              <span id="result-filename" class="mono">sample.jpg</span>
+              <span>•</span>
+              <span id="result-mode" class="pill-info">Auto</span>
+              <span>•</span>
+              <span id="result-latency" class="mono">0 ms</span>
+            </div>
+            <p id="verdict-summary" class="verdict-summary"></p>
+          </div>
+        </div>
+        <div class="score-box">
+          <div class="score-label">TRUST SCORE</div>
+          <div id="trust-score" class="score-value">100</div>
+          <div class="score-bar-track">
+            <div id="trust-bar" class="score-bar-fill"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2col">
+        <!-- Left: Visual Forensics -->
+        <div class="card-panel">
+          <div class="panel-header">
+            <h3>Visual Forensics &amp; Alignment</h3>
+            <div class="tab-group" role="tablist">
+              <button class="tab active" data-view="annotated" type="button">Annotated Detections</button>
+              <button class="tab" data-view="ela" type="button">ELA Heatmap</button>
+              <button class="tab" data-view="aligned" type="button">Aligned Scan</button>
+            </div>
+          </div>
+
+          <div class="image-stage">
+            <img id="stage-img" alt="ID Verification View" />
+            <div id="stage-caption" class="stage-caption"></div>
+          </div>
+
+          <div class="metrics-grid" id="metrics-grid"></div>
+        </div>
+
+        <!-- Right: Explainable Reasons & OCR/QR Table -->
+        <div class="right-stack">
+          <div class="card-panel">
+            <div class="panel-header">
+              <h3>Explainable Verification Reasons</h3>
+              <span id="findings-count" class="muted mono"></span>
+            </div>
+            <ul id="findings-list" class="findings-list"></ul>
+          </div>
+
+          <div class="card-panel">
+            <div class="panel-header">
+              <h3>OCR vs. QR &amp; Registry Cross-Check</h3>
+              <span id="ocr-conf-badge" class="pill-info mono"></span>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Field</th>
+                    <th>Printed (OCR)</th>
+                    <th>QR Payload</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="crosscheck-tbody"></tbody>
+              </table>
+            </div>
+            <div id="registry-box" class="registry-box"></div>
+            <div id="raw-ocr-box" class="raw-ocr-box"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Morning Gate Batch / Session Queue -->
+    <section id="batch-section" class="card-panel hidden">
+      <div class="panel-header">
+        <div>
+          <h3>Morning Gate Check Log</h3>
+          <p class="muted">High-throughput triage queue — click any entry to inspect forensic details</p>
+        </div>
+        <div id="batch-kpis" class="batch-kpis"></div>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table batch-table">
+          <thead>
+            <tr>
+              <th>Card / File</th>
+              <th>Cardholder (OCR)</th>
+              <th>ID Number</th>
+              <th>Verdict</th>
+              <th>Score</th>
+              <th>Latency</th>
+              <th>Primary Reason</th>
+            </tr>
+          </thead>
+          <tbody id="batch-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- Webcam Modal -->
+  <div id="webcam-modal" class="modal hidden">
+    <div class="modal-card">
+      <div class="panel-header">
+        <h3>Live Gate Camera Scan</h3>
+        <button id="close-webcam" class="btn btn-ghost" type="button">Close</button>
+      </div>
+      <p class="muted">Hold an ID card steadily inside the frame and capture to run the 5-layer verifier.</p>
+      <div class="video-wrap">
+        <video id="webcam-video" autoplay playsinline></video>
+        <div class="video-guide"></div>
+      </div>
+      <canvas id="webcam-canvas" hidden></canvas>
+      <div class="modal-footer">
+        <button id="capture-btn" class="btn btn-primary" type="button">Capture &amp; Verify</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Enroll Reference Template Modal -->
+  <div id="enroll-modal" class="modal hidden">
+    <div class="modal-card">
+      <div class="panel-header">
+        <h3>Enroll Official Reference ID Template</h3>
+        <button id="close-enroll" class="btn btn-ghost" type="button">Close</button>
+      </div>
+      <p class="muted">Upload one genuine sample of your organization or college ID card so future uploads are verified against its layout &amp; brand colors.</p>
+      <form id="enroll-form" class="enroll-form">
+        <label class="field-label" for="enroll-name">Template Name</label>
+        <input id="enroll-name" type="text" placeholder="e.g., NIT Campus Student ID" required />
+        <label class="field-label" for="enroll-file">Genuine Reference Card Image</label>
+        <input id="enroll-file" type="file" accept="image/*" required />
+        <div class="modal-footer">
+          <button class="btn btn-primary" type="submit">Save Reference Template</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Registry Modal -->
+  <div id="registry-modal" class="modal hidden">
+    <div class="modal-card modal-wide">
+      <div class="panel-header">
+        <h3>Crestwood Institute Campus Registry (Reference DB)</h3>
+        <button id="close-registry" class="btn btn-ghost" type="button">Close</button>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>ID Number</th>
+              <th>Name</th>
+              <th>Department</th>
+              <th>Issued</th>
+              <th>Expires</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="registry-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
+
